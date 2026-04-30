@@ -1,15 +1,8 @@
-import { Stack } from "expo-router";
-import { StatusBar } from "expo-status-bar";
+import { Stack } from 'expo-router';
+import React from 'react';
 
-export default function RootLayout() {
+export default function Layout() {
   return (
-    <>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-        }}
-      />
-      <StatusBar style="auto" />
-    </>
+    <Stack screenOptions={{ headerShown: false }} />
   );
 }

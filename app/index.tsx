@@ -1,238 +1,288 @@
-import React from "react";
 import {
   View,
   Text,
+  TextInput,
   StyleSheet,
-  Image,
-  SafeAreaView,
-  ScrollView,
-} from "react-native";
-import { Ionicons, Feather } from "@expo/vector-icons";
+  TouchableOpacity,
+  ActivityIndicator,
+  Image
+} from 'react-native';
+import { useEffect, useState } from 'react';
+import axios from 'axios';
+import React from 'react';
 
-export default function Home() {
+
+import { initializeApp } from "firebase/app";
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword
+} from "firebase/auth";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDzXKcuxPlEyvv3tpsFhdCF4gQq4LtKyFo",
+  authDomain: "aula06-firebase.firebaseapp.com",
+  projectId: "aula06-firebase",
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+export default function Index() {
+
+  
+  const [logado, setLogado] = useState(false);
+  const [email, setEmail] = useState('');
+  const [senha, setSenha] = useState('');
+
+  
+  const [usd, setUsd] = useState<any>(null);
+  const [eur, setEur] = useState<any>(null);
+  const [gbp, setGbp] = useState<any>(null);
+  const [data, setData] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  
+  const [valor, setValor] = useState('');
+
+  
+  function login() {
+    signInWithEmailAndPassword(auth, email, senha)
+      .then(() => setLogado(true))
+      .catch(() => alert('Erro no login'));
+  }
+
+  
+  function cadastrar() {
+    createUserWithEmailAndPassword(auth, email, senha)
+      .then(() => alert('Conta criada!'))
+      .catch(() => alert('Erro ao cadastrar'));
+  }
+
+  
+  async function buscarCotacoes() {
+    try {
+      setLoading(true);
+
+      const res = await axios.get('https://economia.awesomeapi.com.br/json/all');
+
+      setUsd(res.data.USD);
+      setEur(res.data.EUR);
+      setGbp(res.data.GBP);
+
+      setData(new Date().toLocaleString());
+
+    } catch {
+      alert('Erro ao buscar cotações');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (logado) buscarCotacoes();
+  }, [logado]);
+
+  
+  function converter(valor: string, moeda: any) {
+    if (!valor || !moeda) return '0.00';
+    return (parseFloat(valor) * parseFloat(moeda.bid)).toFixed(2);
+  }
+
+  
+  function Card({ moeda, nome, sigla, flag }: any) {
+    if (!moeda) return null;
+
+    return (
+      <View style={styles.card}>
+        <Image source={{ uri: flag }} style={styles.flag} />
+
+        <View>
+          <Text style={styles.name}>{nome}</Text>
+          <Text style={styles.code}>{sigla}</Text>
+          <Text style={styles.percent}>
+            {parseFloat(moeda.pctChange).toFixed(2)}%
+          </Text>
+        </View>
+
+        <View>
+          <Text style={styles.value}>
+            R$ {parseFloat(moeda.bid).toFixed(2)}
+          </Text>
+
+          <Text style={styles.convert}>
+            {valor ? `R$ ${converter(valor, moeda)}` : ''}
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
+  
+  if (!logado) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.header}>Login</Text>
+
+        <TextInput
+          placeholder="Email"
+          placeholderTextColor="#aaa"
+          style={styles.input}
+          onChangeText={setEmail}
+        />
+
+        <TextInput
+          placeholder="Senha"
+          placeholderTextColor="#aaa"
+          secureTextEntry
+          style={styles.input}
+          onChangeText={setSenha}
+        />
+
+        <TouchableOpacity style={styles.button} onPress={login}>
+          <Text style={styles.buttonText}>Entrar</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity onPress={cadastrar}>
+          <Text style={styles.link}>Criar conta</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  
   return (
-    <SafeAreaView style={styles.container}>
-      
-      <View style={styles.topDecoration} />
-      <View style={styles.bottomDecoration} />
+    <View style={styles.container}>
 
-      
-      <View style={styles.iconCircle}>
-        <Ionicons name="mail-outline" size={20} color="#fff" />
-      </View>
+      <Text style={styles.header}>Cotação de Moedas</Text>
+      <Text style={styles.sub}>Atualizado em: {data}</Text>
 
-      <ScrollView showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>Messages & Chat</Text>
-        <View style={styles.titleLine} />
+      <TextInput
+        placeholder="Digite valor em BRL"
+        placeholderTextColor="#aaa"
+        keyboardType="numeric"
+        style={styles.input}
+        value={valor}
+        onChangeText={setValor}
+      />
 
-        <View style={styles.topRow}>
-          <Text style={styles.markRead}>Mark all read</Text>
-          <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <Text style={styles.sort}>Sort by time</Text>
-            <Feather name="chevron-down" size={16} color="#4F46E5" />
-          </View>
-        </View>
+      {loading && <ActivityIndicator size="large" color="#22c55e" />}
 
-        {contacts.map((item, index) => (
-          <View key={index} style={styles.card}>
-            <Image source={{ uri: item.avatar }} style={styles.avatar} />
+      <Card
+        moeda={usd}
+        nome="Dólar Americano"
+        sigla="USD"
+        flag="https://flagcdn.com/w80/us.png"
+      />
 
-            <View style={{ flex: 1 }}>
-              <Text style={styles.name}>{item.name}</Text>
-              <Text style={styles.message}>{item.message}</Text>
-            </View>
+      <Card
+        moeda={eur}
+        nome="Euro"
+        sigla="EUR"
+        flag="https://flagcdn.com/w80/eu.png"
+      />
 
-            <View style={{ alignItems: "flex-end" }}>
-              <Text style={styles.time}>{item.time}</Text>
+      <Card
+        moeda={gbp}
+        nome="Libra"
+        sigla="GBP"
+        flag="https://flagcdn.com/w80/gb.png"
+      />
 
-              {item.unread > 0 && (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{item.unread}</Text>
-                </View>
-              )}
-            </View>
-          </View>
-        ))}
+      <TouchableOpacity style={styles.button} onPress={buscarCotacoes}>
+        <Text style={styles.buttonText}>Atualizar Cotações</Text>
+      </TouchableOpacity>
 
-        <View style={{ height: 120 }} />
-      </ScrollView>
-
-      
-      <View style={styles.bottomBar}>
-        <View style={styles.tabItem}>
-          <Ionicons name="home-outline" size={20} color="#6B7280" />
-          <Text style={styles.tabText}>Home</Text>
-        </View>
-
-        <View style={styles.tabItem}>
-          <Ionicons name="chatbubble-outline" size={20} color="#4F46E5" />
-          <Text style={[styles.tabText, { color: "#4F46E5" }]}>Chat</Text>
-        </View>
-
-        <View style={styles.tabItem}>
-          <Ionicons name="mail-outline" size={20} color="#6B7280" />
-          <Text style={styles.tabText}>Mail</Text>
-        </View>
-
-        <View style={styles.tabItem}>
-          <Ionicons name="person-outline" size={20} color="#6B7280" />
-          <Text style={styles.tabText}>Profile</Text>
-        </View>
-      </View>
-    </SafeAreaView>
+    </View>
   );
 }
-
-const contacts = [
-  { name: "Claudia Alves", message: "Do more of what you love.", time: "3m ago", unread: 3, avatar: "https://i.pravatar.cc/150?img=1" },
-  { name: "Dani Martinez", message: "Do your own thing.", time: "5m ago", unread: 1, avatar: "https://i.pravatar.cc/150?img=2" },
-  { name: "Kimberly Nguyen", message: "Kindness is beautiful.", time: "1h ago", unread: 2, avatar: "https://i.pravatar.cc/150?img=3" },
-  { name: "Mariana Napolitani", message: "Live your purpose.", time: "2h ago", unread: 1, avatar: "https://i.pravatar.cc/150?img=4" },
-  { name: "Olivia Wilson", message: "You got this.", time: "5h ago", unread: 0, avatar: "https://i.pravatar.cc/150?img=5" },
-  { name: "Rachelle Beaudry", message: "You're wonderful.", time: "Yesterday", unread: 0, avatar: "https://i.pravatar.cc/150?img=6" },
-  { name: "Soo Jin Ae", message: "Keep it simple.", time: "Yesterday", unread: 0, avatar: "https://i.pravatar.cc/150?img=7" },
-  { name: "Lucas Pereira", message: "Stay focused.", time: "2d ago", unread: 4, avatar: "https://i.pravatar.cc/150?img=8" },
-  { name: "Emma Johnson", message: "Let’s talk soon.", time: "2d ago", unread: 0, avatar: "https://i.pravatar.cc/150?img=9" },
-];
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F3F4F6",
-    paddingHorizontal: 20,
+    backgroundColor: '#020617',
+    padding: 20,
+    justifyContent: 'center'
   },
 
-  topDecoration: {
-    position: "absolute",
-    top: -80,
-    left: -80,
-    width: 200,
-    height: 200,
-    backgroundColor: "#4F46E5",
-    borderRadius: 100,
+  header: {
+    fontSize: 26,
+    color: '#fff',
+    textAlign: 'center',
+    marginBottom: 10
   },
 
-  bottomDecoration: {
-    position: "absolute",
-    bottom: -60,
-    right: -60,
-    width: 180,
-    height: 180,
-    backgroundColor: "#4F46E5",
-    borderRadius: 90,
+  sub: {
+    color: '#64748b',
+    textAlign: 'center',
+    marginBottom: 20
   },
 
-  iconCircle: {
-    position: "absolute",
-    top: 60,
-    left: 30,
-    width: 45,
-    height: 45,
-    backgroundColor: "#4F46E5",
-    borderRadius: 25,
-    justifyContent: "center",
-    alignItems: "center",
-    zIndex: 10,
+  input: {
+    backgroundColor: '#0f172a',
+    padding: 14,
+    borderRadius: 10,
+    color: '#fff',
+    marginBottom: 10
   },
 
-  title: {
-    fontSize: 24,
-    fontWeight: "600",
-    marginTop: 80,
-    alignSelf: "center",
+  button: {
+    backgroundColor: '#22c55e',
+    padding: 15,
+    borderRadius: 12,
+    alignItems: 'center',
+    marginTop: 15
   },
 
-  titleLine: {
-    width: 120,
-    height: 2,
-    backgroundColor: "#4F46E5",
-    alignSelf: "center",
-    marginVertical: 10,
+  buttonText: {
+    color: '#fff',
+    fontWeight: 'bold'
   },
 
-  topRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 15,
-  },
-
-  markRead: {
-    color: "#6B7280",
-  },
-
-  sort: {
-    color: "#4F46E5",
-    marginRight: 4,
+  link: {
+    color: '#38bdf8',
+    textAlign: 'center',
+    marginTop: 10
   },
 
   card: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#0f172a',
     padding: 15,
     borderRadius: 15,
-    marginBottom: 15,
+    marginBottom: 10,
+    justifyContent: 'space-between'
   },
 
-  avatar: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    marginRight: 15,
+  flag: {
+    width: 40,
+    height: 30
   },
 
   name: {
-    fontWeight: "600",
-    fontSize: 15,
+    color: '#fff',
+    fontWeight: 'bold'
   },
 
-  message: {
-    color: "#6B7280",
-    marginTop: 3,
-    fontSize: 13,
+  code: {
+    color: '#94a3b8'
   },
 
-  time: {
+  percent: {
+    color: '#38bdf8',
+    fontSize: 12
+  },
+
+  value: {
+    color: '#22c55e',
+    fontSize: 18,
+    fontWeight: 'bold'
+  },
+
+  convert: {
+    color: '#94a3b8',
     fontSize: 12,
-    color: "#9CA3AF",
-  },
-
-  badge: {
-    backgroundColor: "#4F46E5",
-    borderRadius: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    marginTop: 5,
-  },
-
-  badgeText: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "bold",
-  },
-
-  bottomBar: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: 80,
-    backgroundColor: "#FFFFFF",
-    flexDirection: "row",
-    justifyContent: "space-around",
-    alignItems: "center",
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    elevation: 20,
-  },
-
-  tabItem: {
-    alignItems: "center",
-  },
-
-  tabText: {
-    fontSize: 12,
-    color: "#6B7280",
-    marginTop: 3,
-  },
+    marginTop: 5
+  }
 });
